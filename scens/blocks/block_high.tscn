@@ -1,0 +1,50 @@
+[gd_scene load_steps=8 format=3 uid="uid://ccqdkklc0u870"]
+
+[ext_resource type="Texture2D" uid="uid://r67ebqxtr13y" path="res://sprites/env1/wall_01_shadow.png" id="1_1ibvc"]
+[ext_resource type="Texture2D" uid="uid://c4loi2mahjj81" path="res://sprites/env1/static_21.png" id="2_17wba"]
+[ext_resource type="Texture2D" uid="uid://cvk7djwriv3t1" path="res://sprites/env1/static_2.png" id="2_xhlhv"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_21cwt"]
+size = Vector2(104, 104)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_wq3xj"]
+atlas = ExtResource("2_17wba")
+region = Rect2(0, 0, 222, 478)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_txk3y"]
+atlas = ExtResource("2_xhlhv")
+region = Rect2(0, 0, 326, 478)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_s06cd"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_wq3xj")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_txk3y")
+}],
+"loop": true,
+"name": &"default",
+"speed": 5.0
+}]
+
+[node name="BlockWithPlants" type="Node2D"]
+y_sort_enabled = true
+
+[node name="StaticBody2D" type="StaticBody2D" parent="." groups=["Blocks"]]
+y_sort_enabled = true
+
+[node name="ShadowSprite2D" type="Sprite2D" parent="StaticBody2D"]
+position = Vector2(-6.5, -15)
+scale = Vector2(0.295053, 0.322124)
+texture = ExtResource("1_1ibvc")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="StaticBody2D"]
+shape = SubResource("RectangleShape2D_21cwt")
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="StaticBody2D"]
+z_index = 1
+position = Vector2(-7.15256e-06, -64.5)
+scale = Vector2(0.468468, 0.491632)
+sprite_frames = SubResource("SpriteFrames_s06cd")

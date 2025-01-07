@@ -1,5 +1,4 @@
 extends Node2D
-
 class_name BlockOneSideEntryFloor
 
 @onready var static_body = get_node("StaticBody2D")
@@ -32,9 +31,27 @@ func set_sprite():
 	animated_sprite.play(direction.to_lower())
 
 func set_collision():
+	# Create thin line collision based on direction
+	var shape = collision_shape.shape as RectangleShape2D
+	match direction:
+		"LEFT", "RIGHT":
+			shape.size = Vector2(4, tile_size) # Thin vertical line
+		"UP", "DOWN":
+			shape.size = Vector2(tile_size, 4) # Thin horizontal line
+	
+	# Position the collision line at the appropriate edge
+	match direction:
+		"LEFT":
+			collision_shape.position.x = -tile_size/2
+		"RIGHT":
+			collision_shape.position.x = tile_size/2
+		"UP":
+			collision_shape.position.y = -tile_size/2
+		"DOWN":
+			collision_shape.position.y = tile_size/2
+			
 	static_body.collision_layer = 1 << layers[direction]
 	
 func _ready():
 	set_sprite()
 	set_collision()
-

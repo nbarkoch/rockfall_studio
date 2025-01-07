@@ -1,11 +1,11 @@
 extends Node2D
 
 
-var swipe_lengh = 30
+var swipe_lengh = 35
 var startPos: Vector2
 var endPos: Vector2
 var swiping = false
-var swiping_axis_thresh = 104 - 20
+var swiping_axis_thresh = 104 - 50
 var swipe_start_time = 0
 
 @onready var player: Player = null

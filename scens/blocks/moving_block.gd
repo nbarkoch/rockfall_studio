@@ -203,6 +203,7 @@ func locate():
 	position = move_from_p
 	pusher = null
 	audioStreamPlayer.stop()
+	remove_fog_effect()
 	
 
 func _on_area_2d_body_entered(body):
