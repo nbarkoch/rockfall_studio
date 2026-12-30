@@ -8,7 +8,7 @@ extends Node2D
 @onready var camera = $Camera2D
 @onready var camera_offset = camera.offset
 
-# Change this in the inspector to test a specific level
+# Change this in the inspector to test a specific level (its place in levels.json)
 @export var start_level = 1
 
 const SHAKE_SIZE = 1.5
@@ -22,6 +22,7 @@ func _ready():
 	# These cover the screen, and would swallow every swipe before it reaches the game
 	$EnvFrame/Control.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	title_panel_container.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(preload("res://scens/ui/hud.tscn").instantiate())
 	roomManager.connect("on_level_changed", on_level_changed)
 	roomManager.connect("impact", on_impact)
 	roomManager.load_level(start_level)

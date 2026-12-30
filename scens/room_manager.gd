@@ -7,6 +7,11 @@ const DragIndicator = preload("res://scens/ui/drag_indicator.gd")
 const SWIPE_LENGTH = 24.0
 const SPEED_PER_SWIPE_SPEED = 1.4
 const FINISH_DELAY = 0.35
+# Physics frames everything must stand still before the board counts as settled
+const STILL_FRAMES = 2
+# After an undo, the time the physics server needs to catch up with the old board
+const UNDO_FRAMES = 8
+const STUCK_FRAMES = 20
 
 @onready var player: Player = null
 signal on_level_changed(level_num: int)
@@ -23,6 +28,11 @@ var drag_start_time = 0
 var queued_direction = Vector2.ZERO
 var queued_speed = 0.0
 var indicator = null
+
+var history = [] # the board before every step, for undo
+var undo_requested = false
+var still_frames = 0
+var stuck = false # no swipe can move the player any more
 
 func _ready():
 	load_levles_config()
@@ -102,13 +112,62 @@ func _physics_process(_delta):
 		return
 	if dragging:
 		_update_preview(indicator.direction)
-	if queued_direction != Vector2.ZERO and not is_anything_moving():
+	if is_anything_moving():
+		still_frames = 0
+		return
+	still_frames += 1
+	if still_frames < STILL_FRAMES:
+		return
+	if undo_requested:
+		undo_requested = false
+		queued_direction = Vector2.ZERO
+		if can_undo():
+			load_board(history.pop_back())
+			current_num_steps -= 1
+			stuck = false
+			still_frames = -UNDO_FRAMES
+	elif queued_direction != Vector2.ZERO:
 		var direction = queued_direction
 		queued_direction = Vector2.ZERO
+		var board = save_board()
 		if player.move(direction, queued_speed):
+			history.append(board)
 			add_step()
+			stuck = false
+			still_frames = 0
 		else:
 			player.visuals.refuse(direction)
+	elif still_frames == STUCK_FRAMES:
+		stuck = is_player_stuck()
+
+func is_player_stuck() -> bool:
+	for direction in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
+		if player.is_movable(direction):
+			return false
+	return true
+
+func can_undo() -> bool:
+	return not history.is_empty() and not level_finished
+
+# Takes back the last step, as soon as everything stands still.
+func undo():
+	if can_undo():
+		undo_requested = true
+		cancel_drag()
+
+func save_board() -> Dictionary:
+	var board = {}
+	for block in get_tree().get_nodes_in_group(MovingBlock.GROUP):
+		if tileMap.is_ancestor_of(block):
+			board[block] = block.save_state()
+	return board
+
+func load_board(board: Dictionary):
+	for block in board:
+		block.load_state(board[block])
+	for hole in get_tree().get_nodes_in_group("holes"):
+		if tileMap.is_ancestor_of(hole):
+			hole.sync_with(board.keys())
 
 func set_player(player: Player):
 	self.player = player
@@ -169,13 +228,20 @@ func show_finish_dialog():
 
 
 func get_level_path(level_num: int) -> String:
-	return "res://scens/levels/level%d.tscn" % level_num
+	return "res://scens/levels/%s.tscn" % levels_data[level_num - 1]["file"]
+
+func get_level_data() -> Dictionary:
+	return levels_data[current_level_num - 1]
 
 func load_level(level_num: int):
 	current_level_num = level_num
 	current_num_steps = 0
 	level_finished = false
 	queued_direction = Vector2.ZERO
+	history.clear()
+	undo_requested = false
+	still_frames = 0
+	stuck = false
 	cancel_drag()
 	var level_path = get_level_path(current_level_num)
 	var tilemap_scene = load(level_path)

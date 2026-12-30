@@ -13,11 +13,23 @@ const MOVING_STATUE_EXTRA_DEPTH = 20
 var inside_hole = null
 var capturedBody = null
 var tempMapHanlder = null
+var sync_frames = 0
 
 func _ready():
 	add_to_group("holes")
 
+# After an undo: the physics server still reports the old overlaps for a moment.
+func sync_with(blocks: Array):
+	sync_frames = 6
+	inside_hole = null
+	for block in blocks:
+		if block.is_fallen() and block.position.distance_to(position) < 5:
+			inside_hole = block
+
 func _physics_process(_delta):
+	if sync_frames > 0:
+		sync_frames -= 1
+		return
 	var found_underground_block = false
 	
 	for body in hole_area_2d.get_overlapping_bodies():
@@ -32,7 +44,7 @@ func _physics_process(_delta):
 		try_capture_block()
 
 func try_capture_block():
-	if inside_hole != null:
+	if inside_hole != null or sync_frames > 0:
 		return
 		
 	var bodies = get_overlapping_bodies()

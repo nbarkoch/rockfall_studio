@@ -1,107 +1,135 @@
 [
 	{
 		"name": "Level 1",
+		"file": "level1",
 		"minSteps": 10,
-		"maxSteps": 20
+		"maxSteps": 20,
+		"hint": "Swipe to reach the round stone",
+		"demo": "RIGHT"
 	},
 	{
 		"name": "Level 2",
+		"file": "level2",
 		"minSteps": 9,
 		"maxSteps": 20
 	},
 	{
 		"name": "Level 3",
+		"file": "level3",
 		"minSteps": 6,
-		"maxSteps": 20
+		"maxSteps": 20,
+		"hint": "Slide into a stone block to push it"
 	},
 	{
 		"name": "Level 4",
+		"file": "level4",
 		"minSteps": 9,
 		"maxSteps": 20
 	},
 	{
 		"name": "Level 5",
+		"file": "level5",
 		"minSteps": 8,
 		"maxSteps": 20
 	},
 	{
 		"name": "Level 6",
+		"file": "level6",
 		"minSteps": 8,
 		"maxSteps": 25
 	},
 	{
 		"name": "Level 7",
+		"file": "level7",
 		"minSteps": 7,
 		"maxSteps": 20
 	},
 	{
 		"name": "Level 8",
+		"file": "level8",
 		"minSteps": 12,
-		"maxSteps": 30
+		"maxSteps": 30,
+		"hint": "You can't slide against the arrows"
 	},
 	{
 		"name": "Level 9",
+		"file": "level9",
 		"minSteps": 9,
 		"maxSteps": 20
 	},
 	{
 		"name": "Level 10",
+		"file": "level10",
 		"minSteps": 17,
 		"maxSteps": 35
 	},
 	{
 		"name": "Level 11",
+		"file": "level11",
 		"minSteps": 19,
-		"maxSteps": 45
+		"maxSteps": 45,
+		"hint": "Hit the other statue to send it sliding"
 	},
 	{
 		"name": "Level 12",
+		"file": "level12",
 		"minSteps": 13,
 		"maxSteps": 35
 	},
 	{
 		"name": "Level 13",
+		"file": "level13",
 		"minSteps": 45,
 		"maxSteps": 100
 	},
 	{
 		"name": "Level 14",
+		"file": "level14",
 		"minSteps": 22,
-		"maxSteps": 45
+		"maxSteps": 45,
+		"hint": "A stone that falls into a pit fills it"
 	},
 	{
 		"name": "Level 15",
+		"file": "level15",
 		"minSteps": 10,
 		"maxSteps": 25
 	},
 	{
 		"name": "Level 16",
+		"file": "level16",
 		"minSteps": 16,
 		"maxSteps": 36
 	},
 	{
 		"name": "Level 17",
+		"file": "level17",
 		"minSteps": 17,
 		"maxSteps": 36
 	},
 	{
 		"name": "Level 18",
+		"file": "level18",
 		"minSteps": 16,
-		"maxSteps": 36
+		"maxSteps": 36,
+		"hint": "Enter a round arrow from behind to turn"
 	},
 	{
 		"name": "Level 19",
+		"file": "level19",
 		"minSteps": 31,
 		"maxSteps": 65
 	},
 	{
 		"name": "Level 20",
+		"file": "level20",
 		"minSteps": 14,
 		"maxSteps": 34
 	},
 	{
 		"name": "Level 21",
+		"file": "level21",
 		"minSteps": 19,
 		"maxSteps": 45
-	},
+	}
 ]

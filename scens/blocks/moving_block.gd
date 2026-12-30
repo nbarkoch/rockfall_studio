@@ -37,6 +37,7 @@ var pure_collision_mask: int
 var pusher = null
 var fog_instance: Node2D = null
 var visuals = null
+var sync_frames = 0
 
 # Preloads
 const StoneVisuals = preload("res://scens/effects/stone_visuals.gd")
@@ -114,6 +115,9 @@ func remove_fog_effect():
 	fog_instance = null
 
 func _physics_process(delta):
+	if sync_frames > 0:
+		sync_frames -= 1
+		return
 	_maintain_axis_alignment()
 	
 	if pusher != null and pusher.current_direction != current_direction:
@@ -184,7 +188,48 @@ func _keep_inside_map():
 			position = inside
 			crash()
 	elif not area.grow(TILE_SIZE * 2).has_point(position):
-		queue_free()
+		vanish()
+
+# Gone from the board, but kept so that undo can bring it back.
+func vanish():
+	block()
+	place(position)
+	hide()
+	set_physics_process(false)
+	collision_layer = 0
+	collision_mask = 0
+	area2d.collision_layer = 0
+	area2d.collision_mask = 0
+
+func save_state() -> Dictionary:
+	return {
+		"position": position,
+		"visible": visible,
+		"z_index": z_index,
+		"layer": collision_layer,
+		"mask": pure_collision_mask,
+		"area_layer": area2d.collision_layer,
+		"area_mask": area2d.collision_mask,
+		"shadow_visible": shadowSprite.visible,
+		"sprite_base": visuals.sprite_base,
+	}
+
+func load_state(state: Dictionary):
+	# The physics server moves the bodies a moment later. Until then they seem to
+	# overlap, and would push each other off their tiles.
+	sync_frames = 4
+	pure_collision_mask = state["mask"]
+	block()
+	collision_layer = state["layer"]
+	area2d.collision_layer = state["area_layer"]
+	area2d.collision_mask = state["area_mask"]
+	z_index = state["z_index"]
+	visible = state["visible"]
+	set_physics_process(visible)
+	shadowSprite.visible = state["shadow_visible"]
+	visuals.sprite_base = state["sprite_base"]
+	if position != state["position"]:
+		snap_to(state["position"])
 
 func is_fallen() -> bool:
 	return collision_layer == 2
