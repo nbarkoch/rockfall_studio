@@ -10,6 +10,7 @@ const SLIDE_LEAN = 0.02
 const DRAG_LEAN = 0.015
 const RUMBLE = 0.4
 const DUST_COLOR = Color(0.86, 0.78, 0.63, 0.75)
+const PIT_EDGE = preload("res://scens/effects/pit_edge.gdshader")
 const DRAG_SOUND = preload("res://sounds/drag.ogg")
 
 static var dust_texture: GradientTexture2D
@@ -30,6 +31,7 @@ var glide = Vector2.ZERO        # where the sprite still is, relative to the bod
 var lean = 0.0                  # sideways, in radians
 var lean_velocity = 0.0
 var strain = Vector2.ZERO       # direction the player is being dragged
+var drop = 0.0                  # how far it has fallen into a pit so far
 var time = 0.0
 
 func setup(p_body: MovingBlock, p_sprite, p_shadow, p_audio):
@@ -125,9 +127,20 @@ func refuse(direction: Vector2):
 func absorb_jump(distance: Vector2):
 	glide += distance
 
-func sink(depth: float):
+func start_drop(edge_y: float):
+	var pit_edge = ShaderMaterial.new()
+	pit_edge.shader = PIT_EDGE
+	pit_edge.set_shader_parameter("edge_y", edge_y)
+	sprite.material = pit_edge
+
+func finish_drop(depth: float):
+	drop = 0.0
+	sprite.material = null
 	sprite_base.y += depth
 	_apply()
+
+func get_top() -> float:
+	return sprite.global_position.y - half_height
 
 func _process(delta):
 	delta = min(delta, 1.0 / 30.0)
@@ -151,7 +164,7 @@ func _apply(sliding = false):
 	if sliding:
 		shift += Vector2(sin(time * 97.0), sin(time * 131.0)) * RUMBLE
 	# Lean around the foot of the statue so the base stays planted on the floor
-	var foot = sprite_base + Vector2(0, half_height)
+	var foot = sprite_base + Vector2(0, half_height + drop)
 	sprite.rotation = lean
 	sprite.position = foot + Vector2(0, -half_height).rotated(lean) + shift
 	shadow.position = shadow_base + shift
