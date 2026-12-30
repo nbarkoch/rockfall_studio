@@ -2,17 +2,21 @@ extends CharacterBody2D
 
 class_name MovingBlock
 
-# Constants
-const MIN_SPEED = 1000
-const MAX_SPEED = 10000
+# Slides start slow and build up, like heavy stone. MAX_SPEED must stay low enough
+# that one physics tick (1/60s) can never jump over a hole or a redirection arrow.
+const START_SPEED = 420.0
+const ACCELERATION = 5200.0
+const MIN_SPEED = 1300.0
+const MAX_SPEED = 2200.0
 const TILE_SIZE = 104
-const HALF_TILE_SIZE = TILE_SIZE / 2
+const HALF_TILE_SIZE = TILE_SIZE / 2.0
 const DIRECTION_LAYERS = {
 	Vector2.UP: 28, 
 	Vector2.DOWN: 29,
 	Vector2.LEFT: 30,
 	Vector2.RIGHT: 31,
 }
+const GROUP = "moving_blocks"
 
 # Onready variables
 @onready var roomManager = get_node("/root/RoomManager")
@@ -24,22 +28,27 @@ const DIRECTION_LAYERS = {
 @onready var area2dCollisionShape = $Area2D/CollisionShape2D
 
 # Movement variables
-var current_speed = 0
+var current_speed = 0.0
+var target_speed = MIN_SPEED
 var current_direction = Vector2.ZERO
 var move_from_p: Vector2
-var played_sound = false
-var disable_silding = false
+var disable_silding = false # true while falling into a hole
 var pure_collision_mask: int
 var pusher = null
 var fog_instance: Node2D = null
+var visuals = null
 
 # Preloads
+const StoneVisuals = preload("res://scens/effects/stone_visuals.gd")
 var fog_effect = preload("res://scens/effects/small_fog.tscn")
 
 func _ready():
-	move_from_p = position
-	locate()
+	add_to_group(GROUP)
+	visuals = StoneVisuals.new()
+	add_child(visuals)
+	visuals.setup(self, sprite2D, shadowSprite, audioStreamPlayer)
 	pure_collision_mask = collision_mask
+	place(_to_grid(position))
 	_setup_physics()
 
 func _setup_physics():
@@ -49,36 +58,62 @@ func _setup_physics():
 	platform_floor_layers = 1
 	motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
 
-func set_layer_direction(direction: Vector2):
-	collision_mask = pure_collision_mask
-	collision_mask |= 1 << DIRECTION_LAYERS[direction]
+func _to_grid(p: Vector2) -> Vector2:
+	var half = Vector2(HALF_TILE_SIZE, HALF_TILE_SIZE)
+	return ((p - half) / TILE_SIZE).round() * TILE_SIZE + half
 
-func redirect(direction: Vector2):
-	move_from_p = position
+# Puts the body somewhere immediately, with no movement or animation.
+func place(new_position: Vector2):
+	position = new_position
+	move_from_p = new_position
+
+# Snaps the body, while the sprite glides over the remaining distance.
+func snap_to(new_position: Vector2):
+	visuals.absorb_jump(position - new_position)
+	place(new_position)
+
+func is_busy() -> bool:
+	return current_speed != 0 or disable_silding or position != move_from_p
+
+func set_layer_direction(direction: Vector2):
+	collision_mask = _mask_for(direction)
+
+func _mask_for(direction: Vector2) -> int:
+	return pure_collision_mask | (1 << DIRECTION_LAYERS[direction])
+
+func redirect(direction: Vector2, from_position: Vector2):
+	snap_to(from_position)
+	pusher = null
 	current_direction = direction
 	set_layer_direction(direction)
 
-func move(direction: Vector2, speed: float):
-	if current_speed == 0 and is_movable(direction):
-		move_from_p = position
-		current_direction = direction
-		current_speed = clamp(speed, MIN_SPEED, MAX_SPEED)
-		played_sound = false
-		set_layer_direction(direction)
+# Returns true if the body really started to move.
+func move(direction: Vector2, speed: float) -> bool:
+	if current_speed != 0 or disable_silding or not is_movable(direction):
+		return false
+	locate()
+	current_direction = direction
+	target_speed = clamp(speed, MIN_SPEED, MAX_SPEED)
+	current_speed = START_SPEED
+	set_layer_direction(direction)
+	create_fog_effect()
+	visuals.start_slide()
+	return true
 
 func create_fog_effect():
 	remove_fog_effect() 
 	fog_instance = fog_effect.instantiate()
-	fog_instance.position = current_direction * (TILE_SIZE / -3)
+	fog_instance.position = current_direction * (TILE_SIZE / -3.0)
 	if current_direction == Vector2.LEFT:
 		fog_instance.flipped = true
 	add_child(fog_instance)
 
 func remove_fog_effect():
-	if fog_instance != null:
+	if is_instance_valid(fog_instance):
 		fog_instance.request_remove()
+	fog_instance = null
 
-func _physics_process(_delta):
+func _physics_process(delta):
 	_maintain_axis_alignment()
 	
 	if pusher != null and pusher.current_direction != current_direction:
@@ -86,7 +121,7 @@ func _physics_process(_delta):
 	
 	if current_speed != 0:
 		_handle_collisions()
-		_update_movement()
+		_update_movement(delta)
 	elif move_from_p != position:
 		_reset_position()
 	elif not disable_silding:
@@ -106,40 +141,60 @@ func _handle_collisions():
 		
 		if current_direction.dot(collision_normal) <= -0.95:
 			if _should_block_on_collision(collider, collision_normal):
-				block()
+				crash()
 				break
 
 func _should_block_on_collision(collider, collision_normal):
 	if collider is TileMap or collider is StaticBody2D:
 		return true
 	elif self is Statue and collider is Statue and collider.current_speed == 0:
-		_handle_statue_collision(collider, collision_normal)
+		# A statue passes its momentum on to the statue it hits
+		if is_movable(current_direction):
+			collider.move(-collision_normal.round(), target_speed)
 		return true
 	elif collider is MovingBlock:
 		return not is_movable(current_direction)
 	return false
 
-func _handle_statue_collision(collider, collision_normal):
-	var push_direction = -collision_normal
-	if is_movable(current_direction):
-		if not played_sound:
-			on_moved()
-		collider.move(push_direction, MIN_SPEED * 2)
-
-func _update_movement():
+func _update_movement(delta):
+	if current_speed == 0:
+		velocity = Vector2.ZERO
+		return
+	current_speed = move_toward(current_speed, target_speed, ACCELERATION * delta)
 	velocity = current_direction * current_speed
-	
-	var distance = (move_from_p - position).length()
-	if not played_sound and distance > HALF_TILE_SIZE:
-		_play_movement_sound()
-		on_moved()
-	
 	move_and_slide()
+	_keep_inside_map()
 
-func _play_movement_sound():
-	played_sound = true
-	audioStreamPlayer.stream = preload("res://sounds/drag.ogg")
-	audioStreamPlayer.play()
+# Some levels have openings with nothing behind them to stop a slide.
+func _keep_inside_map():
+	if is_fallen():
+		# Pits can run under a wall or off the map: only other pits are open below
+		if not _is_pit(position + current_direction * HALF_TILE_SIZE):
+			crash()
+		return
+	var map = get_parent() as TileMap
+	if map == null:
+		return
+	var used = map.get_used_rect()
+	var area = Rect2(used.position * TILE_SIZE, used.size * TILE_SIZE)
+	if self is Player:
+		var half = Vector2(HALF_TILE_SIZE, HALF_TILE_SIZE)
+		var inside = position.clamp(area.position + half, area.end - half)
+		if inside != position:
+			position = inside
+			crash()
+	elif not area.grow(TILE_SIZE * 2).has_point(position):
+		queue_free()
+
+func is_fallen() -> bool:
+	return collision_layer == 2
+
+func _is_pit(p: Vector2) -> bool:
+	var cell = _to_grid(p)
+	for hole in get_tree().get_nodes_in_group("holes"):
+		if hole.get_parent() == get_parent() and hole.position.distance_to(cell) < 5:
+			return true
+	return false
 
 func _reset_position():
 	velocity = Vector2.ZERO
@@ -152,17 +207,19 @@ func _handle_idle():
 	move_and_slide()
 
 func is_movable(direction: Vector2, checked_bodies: Array = []) -> bool:
-	if self in checked_bodies:
+	if self in checked_bodies or disable_silding:
+		return false
+		
+	if is_fallen() and not _is_pit(position + direction * TILE_SIZE):
 		return false
 		
 	checked_bodies.append(self)
-	collision_mask |= 1 << DIRECTION_LAYERS[direction]
 	
 	var space_state = get_world_2d().direct_space_state
 	var query = PhysicsRayQueryParameters2D.create(
-		position,
-		position + direction * TILE_SIZE,
-		collision_mask,
+		global_position,
+		global_position + direction * TILE_SIZE,
+		_mask_for(direction),
 		[self]
 	)
 	var result = space_state.intersect_ray(query)
@@ -170,13 +227,10 @@ func is_movable(direction: Vector2, checked_bodies: Array = []) -> bool:
 	if result:
 		var collider = result.collider
 		
-		if collider is BlockOneSideEntryFloor and collider.allowed_direction == -direction:
+		if not self is Statue and collider is Statue:
 			return false
 			
-		if self is MovingBlock and not self is Statue and collider is Statue:
-			return false
-			
-		if collider is MovingBlock or collider is Statue:
+		if collider is MovingBlock:
 			if collider.current_speed > 0:
 				return true
 			return collider.is_movable(direction, checked_bodies)
@@ -185,26 +239,23 @@ func is_movable(direction: Vector2, checked_bodies: Array = []) -> bool:
 	
 	return true
 
+# Stops against something solid.
+func crash():
+	visuals.impact(current_direction, current_speed / MAX_SPEED)
+	block()
+
 func block():
 	current_direction = Vector2.ZERO
 	velocity = Vector2.ZERO
-	current_speed = 0
+	current_speed = 0.0
+	pusher = null
 	collision_mask = pure_collision_mask
-	audioStreamPlayer.stop()
+	visuals.stop_slide()
 	remove_fog_effect()
-
-func on_moved():
-	create_fog_effect()
 
 func locate():
-	var grid_x = round((position.x - HALF_TILE_SIZE) / TILE_SIZE) * TILE_SIZE + HALF_TILE_SIZE
-	var grid_y = round((position.y - HALF_TILE_SIZE) / TILE_SIZE) * TILE_SIZE + HALF_TILE_SIZE
-	move_from_p = Vector2(grid_x, grid_y)
-	position = move_from_p
+	snap_to(_to_grid(position))
 	pusher = null
-	audioStreamPlayer.stop()
-	remove_fog_effect()
-	
 
 func _on_area_2d_body_entered(body):
 	if _can_be_pushed_by(body):
@@ -224,9 +275,10 @@ func _handle_potential_push(body):
 		
 		if _is_aligned_with_pusher(body, body_direction) and\
 		   _is_push_direction_valid(body_direction, collision_normal) and\
-			is_movable(body_direction):
+		   move(body_direction, body.target_speed):
 				pusher = body
-				move(body_direction, body.current_speed)
+				# Match the pusher so both slide as one mass
+				current_speed = body.current_speed
 
 func _is_aligned_with_pusher(body, body_direction) -> bool:
 	if abs(body_direction.x) > 0.9:

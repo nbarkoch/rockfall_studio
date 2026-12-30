@@ -1,12 +1,21 @@
 extends Area2D
 
+@onready var roomManager = get_node("/root/RoomManager")
 @onready var animation_player = $AnimationPlayer
 @onready var block_handler = $BlockHandler
 @onready var hole_area_2d = $HoleArea2D
 
+# Slows the original (nearly instant) animation down so the drop is visible
+const FALL_SPEED = 0.35
+const DEPTH = 45
+const MOVING_STATUE_EXTRA_DEPTH = 20
+
 var inside_hole = null
 var capturedBody = null
 var tempMapHanlder = null
+
+func _ready():
+	add_to_group("holes")
 
 func _physics_process(_delta):
 	var found_underground_block = false
@@ -28,7 +37,7 @@ func try_capture_block():
 		
 	var bodies = get_overlapping_bodies()
 	for body in bodies:
-		if body is MovingBlock:
+		if body is MovingBlock and not body.disable_silding:
 			var player_map = body.get_parent()
 			if player_map is TileMap:    
 				start_fall_sequence(body, player_map)
@@ -37,37 +46,39 @@ func try_capture_block():
 func start_fall_sequence(body, player_map):
 	inside_hole = body
 	tempMapHanlder = player_map
+	body.block()
+	body.disable_silding = true
+	body.visuals.absorb_jump(body.position - position)
 	tempMapHanlder.remove_child(body)
 	block_handler.add_child(body)
-	body.set_position(Vector2.ZERO)
-	body.move_from_p = Vector2.ZERO 
-	body.disable_silding = true
-	body.block()
+	body.place(Vector2.ZERO)
 	body.shadowSprite.visible = false
 	capturedBody = body
-	animation_player.play("fall")
+	animation_player.play("fall", -1, FALL_SPEED)
 
 func _on_animation_player_animation_finished(anim_name):
 	if anim_name == "fall" and capturedBody and tempMapHanlder:
 		block_handler.remove_child(capturedBody)
 		tempMapHanlder.add_child(capturedBody)
-		capturedBody.set_position(position)
+		capturedBody.place(position)
 		capturedBody.disable_silding = false
-		capturedBody.locate()
 		capturedBody.z_index = -2
-		capturedBody.sprite2D.position.y += 45
+		capturedBody.visuals.sink(DEPTH)
 		capturedBody.collision_layer = 2
 		capturedBody.collision_mask = 2
 		capturedBody.area2d.collision_layer = 2
 		capturedBody.area2d.collision_mask = 2
 		if capturedBody is MovingStatue:
-			capturedBody.sprite2D.position.y += 20
+			capturedBody.visuals.sink(MOVING_STATUE_EXTRA_DEPTH)
+			capturedBody.visuals.absorb_jump(Vector2(0, -MOVING_STATUE_EXTRA_DEPTH))
 		if capturedBody is Statue:
 			capturedBody.z_index = -1
 		if capturedBody is MovingBlock:
 			capturedBody.pure_collision_mask = 2
+		roomManager.impact.emit(0.8)
 	capturedBody = null
 	tempMapHanlder = null
 
-func _on_body_entered(body):
-	try_capture_block()
+func _on_body_entered(_body):
+	# Bodies can't be moved in the tree while the physics server reports collisions
+	try_capture_block.call_deferred()

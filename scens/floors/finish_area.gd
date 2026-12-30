@@ -12,5 +12,7 @@ func _process(delta):
 
 
 func _on_body_entered(body):
-	if body is Player:
+	if body is Player and not roomManager.level_finished:
+		body.block()
+		body.snap_to(position)
 		roomManager.finish_level()

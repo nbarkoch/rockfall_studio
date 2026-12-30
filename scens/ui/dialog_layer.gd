@@ -9,6 +9,7 @@ class_name DialogLayer
 
 @onready var label = $Control/Panel/PanelContainer/Label
 var content: String = ""
+var leaving = false
 
 func _ready():
 	label.text = content
@@ -18,6 +19,7 @@ func enter():
 	dialogLayerAnimation.play("enter")
 	
 func exit():
+	leaving = true
 	dialogLayerAnimation.play("exit")
 	
 func _on_next_button_pressed():

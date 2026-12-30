@@ -54,9 +54,7 @@ func _on_area_2d_body_entered(body):
 		# If the body is moving and entering in the correct direction
 		if body.current_speed != 0 and -current_direction == allowed_direction[0]:
 			# Then redirect
-			body.redirect(allowed_direction[1])
-			body.set_position(position)
-			body.locate()
+			body.redirect(allowed_direction[1], position)
 			animated_sprite.frame = 1
 		
 func _on_area_2d_body_exited(body):

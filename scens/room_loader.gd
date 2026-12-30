@@ -1,23 +1,40 @@
 extends Node2D
 
 @onready var roomManager = get_node("/root/RoomManager")
-@onready var tileMap = get_node("TileMap")  
 @onready var retryAnimationPlayer = $CanvasLayer/RetryButton/AnimationPlayer
 @onready var homeAnimationPlayer = $CanvasLayer/HomeButton/AnimationPlayer
 
+
+@onready var camera = $Camera2D
+@onready var camera_offset = camera.offset
+
+# Change this in the inspector to test a specific level
+@export var start_level = 1
+
+const SHAKE_SIZE = 1.5
+var shake = 0.0
 
 @onready var title_panel_container = $CanvasLayer/TitlePanelContainer
 @onready var title = $CanvasLayer/TitlePanelContainer/Label
 
 # Called when the node enters the scene tree for the first time.
 func _ready():
+	# These cover the screen, and would swallow every swipe before it reaches the game
+	$EnvFrame/Control.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	title_panel_container.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	roomManager.connect("on_level_changed", on_level_changed)
-	roomManager.load_level(15)
+	roomManager.connect("impact", on_impact)
+	roomManager.load_level(start_level)
 
 
-# Called every frame. 'delta' is the elapsed time since the previous frame.
+func on_impact(strength: float):
+	shake = max(shake, strength)
+
+
 func _process(delta):
-	pass
+	if shake > 0:
+		shake = move_toward(shake, 0, delta * 4.5)
+		camera.offset = camera_offset + Vector2(randf_range(-1, 1), randf_range(-1, 1)) * SHAKE_SIZE * shake
 
 
 func _on_retry_button_pressed():

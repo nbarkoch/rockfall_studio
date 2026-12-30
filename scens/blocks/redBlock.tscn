@@ -1,0 +1,70 @@
+[gd_scene load_steps=12 format=3 uid="uid://7bbh2ixts5n1"]
+
+[ext_resource type="Script" path="res://scens/blocks/movingColorBlock.gd" id="1_57a5k"]
+[ext_resource type="Texture2D" path="res://sprites/floor_black_shadow.png" id="2_x2gpf"]
+[ext_resource type="Texture2D" path="res://sprites/cube_blue5.png" id="3_o8ca2"]
+[ext_resource type="Texture2D" path="res://sprites/cube_pink5.png" id="3_rqfbc"]
+[ext_resource type="Texture2D" path="res://sprites/cube_green5.png" id="4_qhhhc"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_40vhp"]
+size = Vector2(95, 95)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_q3r5w"]
+atlas = ExtResource("3_rqfbc")
+region = Rect2(0, 0, 333, 401)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_cnv3k"]
+atlas = ExtResource("3_o8ca2")
+region = Rect2(0, 0, 333, 401)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_fbjgy"]
+atlas = ExtResource("4_qhhhc")
+region = Rect2(0, 0, 333, 401)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_cyh01"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_q3r5w")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_cnv3k")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_fbjgy")
+}],
+"loop": true,
+"name": &"default",
+"speed": 5.0
+}]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_j866o"]
+size = Vector2(105, 105)
+
+[node name="BlockBody2D" type="CharacterBody2D"]
+script = ExtResource("1_57a5k")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("RectangleShape2D_40vhp")
+
+[node name="ShadowSprite2D" type="Sprite2D" parent="."]
+position = Vector2(2, -23.5)
+scale = Vector2(0.295053, 0.352212)
+texture = ExtResource("2_x2gpf")
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
+z_index = 1
+position = Vector2(-4.76837e-07, -22)
+scale = Vector2(0.318318, 0.374065)
+sprite_frames = SubResource("SpriteFrames_cyh01")
+
+[node name="AudioStreamPlayer" type="AudioStreamPlayer" parent="."]
+
+[node name="Area2D" type="Area2D" parent="."]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Area2D"]
+position = Vector2(0, 0.5)
+shape = SubResource("RectangleShape2D_j866o")
+
+[connection signal="body_entered" from="Area2D" to="." method="_on_area_2d_body_entered"]
+[connection signal="body_exited" from="Area2D" to="." method="_on_area_2d_body_exited"]

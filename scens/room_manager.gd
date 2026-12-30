@@ -1,56 +1,117 @@
 extends Node2D
 
 
-var swipe_lengh = 35
-var startPos: Vector2
-var endPos: Vector2
-var swiping = false
-var swiping_axis_thresh = 104 - 50
-var swipe_start_time = 0
+const DragIndicator = preload("res://scens/ui/drag_indicator.gd")
+
+# All in screen units; the screen is 400 units wide on every device
+const SWIPE_LENGTH = 24.0
+const SPEED_PER_SWIPE_SPEED = 1.4
+const FINISH_DELAY = 0.35
 
 @onready var player: Player = null
-signal player_position_changed(position: Vector2)
 signal on_level_changed(level_num: int)
+signal impact(strength: float)
 
 var tileMap: TileMap = null
 var current_level_num = 1
 var current_num_steps = 0
+var level_finished = false
+
+var dragging = false
+var drag_start: Vector2
+var drag_start_time = 0
+var queued_direction = Vector2.ZERO
+var queued_speed = 0.0
+var indicator = null
 
 func _ready():
 	load_levles_config()
+	indicator = DragIndicator.new()
+	add_child(indicator)
 
-func _process(delta):
-	if Input.is_action_just_pressed("swipe - mause"):
-		swiping = true
-		startPos = get_global_mouse_position()
-		swipe_start_time = Time.get_ticks_msec() / 1000.0
-		
-	if Input.is_action_just_released("swipe - mause") and swiping:
-		endPos = get_global_mouse_position()
-		var swipe_end_time = Time.get_ticks_msec() / 1000.0
-		var swipe_duration = swipe_end_time - swipe_start_time
-		var swipe_distance = endPos.distance_to(startPos)
-		
-		if swipe_distance >= swipe_lengh:
-			# Calculate speed based on duration - shorter duration = higher speed
-			var speed_multiplier = 1.0 / max(swipe_duration, 0.1) # Prevent division by zero
-			var swipe_speed = swipe_distance * speed_multiplier * 2.5
-			
-			# Clamp speed between reasonable values
-			swipe_speed = clamp(swipe_speed, 1000, 10000)
-			
-			if abs(startPos.y - endPos.y) <= swiping_axis_thresh:
-				var vec = Vector2.RIGHT if endPos.x > startPos.x else Vector2.LEFT
-				player.move(vec, swipe_speed)
-			elif abs(startPos.x - endPos.x) <= swiping_axis_thresh:
-				var vec = Vector2.DOWN if endPos.y > startPos.y else Vector2.UP
-				player.move(vec, swipe_speed)
-		
-		swiping = false
+func _notification(what):
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_PAUSED:
+		cancel_drag()
+
+# Touches arrive here as mouse events (first finger only). Being "unhandled", the ones
+# that land on buttons never get here.
+func _unhandled_input(event):
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed:
+			start_drag(event.position)
+		elif event.canceled:
+			cancel_drag()
+		else:
+			finish_drag(event.position)
+	elif event is InputEventMouseMotion and dragging:
+		update_drag(event.position)
+
+func start_drag(screen_position: Vector2):
+	if level_finished or not is_instance_valid(player):
+		return
+	dragging = true
+	drag_start = screen_position
+	drag_start_time = Time.get_ticks_msec()
+	update_drag(screen_position)
+
+func update_drag(screen_position: Vector2):
+	indicator.show_drag(drag_start, screen_position)
+	_update_preview(get_swipe_direction(screen_position - drag_start))
+
+func _update_preview(direction: Vector2):
+	var ready_to_move = direction != Vector2.ZERO and not is_anything_moving()
+	player.visuals.strain = direction if ready_to_move else Vector2.ZERO
+	indicator.show_direction(direction, player.position,
+		ready_to_move and not player.is_movable(direction))
+
+func finish_drag(screen_position: Vector2):
+	if not dragging:
+		return
+	cancel_drag()
+	var swipe = screen_position - drag_start
+	var direction = get_swipe_direction(swipe)
+	if direction != Vector2.ZERO:
+		var duration = max((Time.get_ticks_msec() - drag_start_time) / 1000.0, 0.05)
+		# Kept until everything stands still, so a swipe made too early isn't lost
+		queued_direction = direction
+		queued_speed = swipe.length() / duration * SPEED_PER_SWIPE_SPEED
+
+func cancel_drag():
+	dragging = false
+	if indicator:
+		indicator.hide()
+	if is_instance_valid(player) and player.visuals:
+		player.visuals.strain = Vector2.ZERO
+
+# The dominant axis wins: a thumb never draws a perfectly straight line.
+func get_swipe_direction(swipe: Vector2) -> Vector2:
+	if swipe.length() < SWIPE_LENGTH:
+		return Vector2.ZERO
+	if abs(swipe.x) >= abs(swipe.y):
+		return Vector2.RIGHT if swipe.x > 0 else Vector2.LEFT
+	return Vector2.DOWN if swipe.y > 0 else Vector2.UP
+
+func is_anything_moving() -> bool:
+	for block in get_tree().get_nodes_in_group(MovingBlock.GROUP):
+		if block.is_busy() and not block.is_queued_for_deletion():
+			return true
+	return false
+
+func _physics_process(_delta):
+	if not is_instance_valid(player) or level_finished:
+		return
+	if dragging:
+		_update_preview(indicator.direction)
+	if queued_direction != Vector2.ZERO and not is_anything_moving():
+		var direction = queued_direction
+		queued_direction = Vector2.ZERO
+		if player.move(direction, queued_speed):
+			add_step()
+		else:
+			player.visuals.refuse(direction)
 
 func set_player(player: Player):
 	self.player = player
-	set_player_position(player.position)
 
 func set_tileMap(tileMap: TileMap):
 	self.tileMap = tileMap
@@ -64,22 +125,35 @@ func add_step():
 	current_num_steps += 1
 	
 func set_player_position(position: Vector2):
-	player.set_position(position)
-	emit_signal("player_position_changed", position)
+	player.place(position)
+	player.show()
 
 var dialog_layer: DialogLayer = null
 const MAX_SCORE = 10
 func finish_level():
+	if level_finished:
+		return
+	level_finished = true
+	queued_direction = Vector2.ZERO
+	cancel_drag()
+	# Let the statue settle on the finish before the dialog covers it
+	var finished_map = tileMap
+	await get_tree().create_timer(FINISH_DELAY, false).timeout
+	if is_instance_valid(finished_map) and finished_map == tileMap:
+		show_finish_dialog()
+
+func show_finish_dialog():
 	var min_steps = levels_data[current_level_num - 1]["minSteps"]
 	var max_steps = min_steps * 4
 	
 	var score = int(MAX_SCORE - (((current_num_steps - min_steps) * MAX_SCORE)/(max_steps - min_steps)))
+	score = clamp(score, 1, MAX_SCORE)
 	get_tree().paused = true
 	var dialog_layer_scene = load("res://scens/ui/dialog_layer.tscn")
 	dialog_layer = dialog_layer_scene.instantiate()
 	var title = ""
 	if score >= 1 and score <= 3:
-		title = "Could Done Better!"
+		title = "Could Be Better!"
 	elif score >= 4 and score <= 7:
 		title = "Good Job!"
 	elif score >= 8 and score <= 10:
@@ -100,6 +174,9 @@ func get_level_path(level_num: int) -> String:
 func load_level(level_num: int):
 	current_level_num = level_num
 	current_num_steps = 0
+	level_finished = false
+	queued_direction = Vector2.ZERO
+	cancel_drag()
 	var level_path = get_level_path(current_level_num)
 	var tilemap_scene = load(level_path)
 	var tilemap_instance: TileMap = tilemap_scene.instantiate()
@@ -115,27 +192,30 @@ func load_level(level_num: int):
 	player.y_sort_enabled = true
 	player.z_as_relative = true
 	tilemap_instance.add_child(player)
-	player.set_position(Vector2.ZERO)
+	player.hide() # until the starting point floor places it
 	set_player(player)
 	emit_signal("on_level_changed", level_num)
 
 
 func to_next_level():
-	tileMap.queue_free()
-	load_level(current_level_num + 1)
-	if dialog_layer != null:
-		dialog_layer.exit()
-	
-	
+	# After the last level, start over
+	change_level(current_level_num % levels_data.size() + 1)
+
 func retry_level():
-	tileMap.queue_free()
-	load_level(current_level_num)
+	change_level(current_level_num)
+
+func change_level(level_num: int):
 	if dialog_layer != null:
+		if dialog_layer.leaving:
+			return # a second tap while the dialog closes must not skip a level
 		dialog_layer.exit()
+	tileMap.queue_free()
+	load_level(level_num)
 	
 func dialogAnimationExitFinished():
 	get_tree().paused = false
 	dialog_layer.queue_free()
+	dialog_layer = null
 
 var levels_data = null
 func load_levles_config():
