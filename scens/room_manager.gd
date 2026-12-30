@@ -5,13 +5,13 @@ const DragIndicator = preload("res://scens/ui/drag_indicator.gd")
 
 # All in screen units; the screen is 400 units wide on every device
 const SWIPE_LENGTH = 24.0
-const SPEED_PER_SWIPE_SPEED = 1.4
+const SPEED_PER_SWIPE_SPEED = 3.85
 const FINISH_DELAY = 0.35
 # Physics frames everything must stand still before the board counts as settled
 const STILL_FRAMES = 2
 # After an undo, the time the physics server needs to catch up with the old board
 const UNDO_FRAMES = 8
-const STUCK_FRAMES = 20
+const STUCK_FRAMES = 80
 
 @onready var player: Player = null
 signal on_level_changed(level_num: int)
@@ -81,7 +81,7 @@ func finish_drag(screen_position: Vector2):
 	var swipe = screen_position - drag_start
 	var direction = get_swipe_direction(swipe)
 	if direction != Vector2.ZERO:
-		var duration = max((Time.get_ticks_msec() - drag_start_time) / 1000.0, 0.05)
+		var duration = max((Time.get_ticks_msec() - drag_start_time) / 1000.0, 0.1)
 		# Kept until everything stands still, so a swipe made too early isn't lost
 		queued_direction = direction
 		queued_speed = swipe.length() / duration * SPEED_PER_SWIPE_SPEED

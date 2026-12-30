@@ -15,4 +15,6 @@ func _on_body_entered(body):
 	if body is Player and not roomManager.level_finished:
 		body.block()
 		body.snap_to(position)
+		# A block still sliding ahead overlaps it now, and must not shove it off the finish
+		body.set_physics_process(false)
 		roomManager.finish_level()

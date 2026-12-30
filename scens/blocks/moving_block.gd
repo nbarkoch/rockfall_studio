@@ -2,12 +2,15 @@ extends CharacterBody2D
 
 class_name MovingBlock
 
-# Slides start slow and build up, like heavy stone. MAX_SPEED must stay low enough
-# that one physics tick (1/60s) can never jump over a hole or a redirection arrow.
-const START_SPEED = 420.0
-const ACCELERATION = 5200.0
+# The faster the swipe, the faster the slide. MAX_SPEED must stay low enough that one
+# physics tick can never jump over a hole or a redirection arrow. That is why the
+# project runs 240 physics ticks per second: lowering that means lowering MAX_SPEED.
 const MIN_SPEED = 1300.0
-const MAX_SPEED = 2200.0
+const MAX_SPEED = 8800.0
+# A very short build-up gives weight without making anyone wait
+const START_SPEED_RATIO = 0.5
+const BUILD_UP_TIME = 0.05
+const FULL_IMPACT_SPEED = 2200.0
 const TILE_SIZE = 104
 const HALF_TILE_SIZE = TILE_SIZE / 2.0
 const DIRECTION_LAYERS = {
@@ -95,7 +98,7 @@ func move(direction: Vector2, speed: float) -> bool:
 	locate()
 	current_direction = direction
 	target_speed = clamp(speed, MIN_SPEED, MAX_SPEED)
-	current_speed = START_SPEED
+	current_speed = target_speed * START_SPEED_RATIO
 	set_layer_direction(direction)
 	create_fog_effect()
 	visuals.start_slide()
@@ -164,7 +167,8 @@ func _update_movement(delta):
 	if current_speed == 0:
 		velocity = Vector2.ZERO
 		return
-	current_speed = move_toward(current_speed, target_speed, ACCELERATION * delta)
+	var acceleration = target_speed * (1.0 - START_SPEED_RATIO) / BUILD_UP_TIME
+	current_speed = move_toward(current_speed, target_speed, acceleration * delta)
 	velocity = current_direction * current_speed
 	move_and_slide()
 	_keep_inside_map()
@@ -286,7 +290,7 @@ func is_movable(direction: Vector2, checked_bodies: Array = []) -> bool:
 
 # Stops against something solid.
 func crash():
-	visuals.impact(current_direction, current_speed / MAX_SPEED)
+	visuals.impact(current_direction, min(current_speed / FULL_IMPACT_SPEED, 1.0))
 	block()
 
 func block():

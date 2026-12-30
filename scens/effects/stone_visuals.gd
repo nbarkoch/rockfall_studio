@@ -133,7 +133,7 @@ func _process(delta):
 	delta = min(delta, 1.0 / 30.0)
 	time += delta
 	var sliding = body.current_speed != 0
-	glide = glide.move_toward(Vector2.ZERO, GLIDE_SPEED * delta)
+	glide = glide.move_toward(Vector2.ZERO, max(GLIDE_SPEED, body.current_speed) * delta)
 	
 	var target = 0.0
 	if sliding:
