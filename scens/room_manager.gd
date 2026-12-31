@@ -198,6 +198,7 @@ func finish_level():
 	if level_finished:
 		return
 	level_finished = true
+	Progress.save_steps(get_level_data(), current_num_steps)
 	queued_direction = Vector2.ZERO
 	cancel_drag()
 	finish_show = FinishShow.new()
@@ -271,6 +272,21 @@ func load_level(level_num: int):
 	set_player(player)
 	emit_signal("on_level_changed", level_num)
 
+
+# Back to the home screen: nothing of the level may stay behind.
+func leave_level():
+	cancel_drag()
+	level_finished = true
+	history.clear()
+	shadows.set_map(null)
+	remove_child(tileMap)
+	tileMap.queue_free()
+	if is_instance_valid(finish_show):
+		finish_show.queue_free()
+	if dialog_layer != null:
+		dialog_layer.queue_free()
+		dialog_layer = null
+	get_tree().paused = false
 
 func to_next_level():
 	# After the last level, start over

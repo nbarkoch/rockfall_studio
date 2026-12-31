@@ -1,0 +1,532 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scens/home/home.gd" id="s"]
+[ext_resource type="FontFile" uid="uid://botjmvxf504bt" path="res://fonts/JUNGLEFE.TTF" id="f"]
+[ext_resource type="PackedScene" path="res://scens/home/level_tile.tscn" id="t"]
+[ext_resource type="Texture2D" path="res://sprites/home/sky.png" id="sky"]
+[ext_resource type="Texture2D" path="res://sprites/home/hills.png" id="hills"]
+[ext_resource type="Texture2D" path="res://sprites/home/trees.png" id="trees"]
+[ext_resource type="Texture2D" path="res://sprites/home/temple.png" id="temple"]
+[ext_resource type="Texture2D" path="res://sprites/home/tree.png" id="tree"]
+[ext_resource type="Texture2D" path="res://sprites/home/bushes.png" id="bushes"]
+[ext_resource type="Texture2D" path="res://sprites/home/clouds.png" id="clouds"]
+[ext_resource type="Texture2D" path="res://sprites/home/mist.png" id="mist"]
+[ext_resource type="Texture2D" path="res://sprites/home/panel.png" id="panel"]
+[ext_resource type="Texture2D" path="res://sprites/home/continue.png" id="continue"]
+[ext_resource type="Texture2D" path="res://sprites/home/plaque.png" id="plaque"]
+[ext_resource type="Texture2D" path="res://sprites/home/leaf.png" id="leaf"]
+[ext_resource type="Texture2D" path="res://sprites/home/gear.png" id="gear"]
+[ext_resource type="Texture2D" path="res://sprites/home/arrow.png" id="arrow"]
+[ext_resource type="Texture2D" path="res://sprites/home/pill.png" id="pill"]
+
+[sub_resource type="LabelSettings" id="title"]
+font = ExtResource("f")
+font_size = 34
+font_color = Color(0.99, 0.94, 0.83, 1)
+line_spacing = -4.0
+outline_size = 7
+outline_color = Color(0.27, 0.14, 0.07, 1)
+shadow_size = 1
+shadow_color = Color(0.2, 0.1, 0.05, 1)
+shadow_offset = Vector2(0, 2)
+
+[sub_resource type="LabelSettings" id="continue"]
+font = ExtResource("f")
+font_size = 29
+font_color = Color(0.99, 0.94, 0.83, 1)
+line_spacing = -4.0
+outline_size = 6
+outline_color = Color(0.14, 0.32, 0.03, 1)
+shadow_size = 1
+shadow_color = Color(0.14, 0.32, 0.03, 1)
+shadow_offset = Vector2(0, 2)
+
+[sub_resource type="LabelSettings" id="level"]
+font = ExtResource("f")
+font_size = 16
+font_color = Color(0.99, 0.94, 0.83, 1)
+line_spacing = -4.0
+outline_size = 5
+outline_color = Color(0.14, 0.32, 0.03, 1)
+
+[sub_resource type="LabelSettings" id="head"]
+font = ExtResource("f")
+font_size = 19
+font_color = Color(0.34, 0.19, 0.09, 1)
+line_spacing = -4.0
+
+[sub_resource type="LabelSettings" id="page"]
+font = ExtResource("f")
+font_size = 15
+font_color = Color(0.34, 0.19, 0.09, 1)
+line_spacing = -4.0
+
+[sub_resource type="LabelSettings" id="sound"]
+font = ExtResource("f")
+font_size = 24
+font_color = Color(0.99, 0.94, 0.83, 1)
+line_spacing = -4.0
+outline_size = 6
+outline_color = Color(0.14, 0.32, 0.03, 1)
+shadow_size = 1
+shadow_color = Color(0.14, 0.32, 0.03, 1)
+shadow_offset = Vector2(0, 2)
+
+[node name="Home" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("s")
+texture_filter = 4
+
+[node name="Art" type="Control" parent="."]
+offset_right = 400.0
+offset_bottom = 800.0
+mouse_filter = 2
+
+[node name="Sky" type="TextureRect" parent="Art"]
+offset_left = -70.0
+offset_right = 470.0
+offset_top = -280.0
+offset_bottom = 800.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 0
+texture = ExtResource("sky")
+
+[node name="Clouds" type="TextureRect" parent="Art"]
+offset_left = 0.0
+offset_right = 400.0
+offset_top = -380.0
+offset_bottom = 420.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 0
+texture = ExtResource("clouds")
+
+[node name="Hills" type="TextureRect" parent="Art"]
+offset_left = 0.0
+offset_right = 400.0
+offset_top = -100.0
+offset_bottom = 400.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 0
+texture = ExtResource("hills")
+
+[node name="Trees" type="TextureRect" parent="Art"]
+offset_left = 0.0
+offset_right = 400.0
+offset_top = 55.0
+offset_bottom = 455.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 0
+texture = ExtResource("trees")
+
+[node name="Temple" type="TextureRect" parent="Art"]
+offset_left = 0.0
+offset_right = 400.0
+offset_top = 0.0
+offset_bottom = 800.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 0
+texture = ExtResource("temple")
+
+[node name="Title" type="Label" parent="Art/Temple"]
+offset_left = 115.0
+offset_right = 285.0
+offset_top = 50.0
+offset_bottom = 140.0
+mouse_filter = 2
+text = "TEMPLE\nTRAILS"
+label_settings = SubResource("title")
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="TreeLeft" type="TextureRect" parent="Art"]
+offset_left = -185.0
+offset_right = 75.0
+offset_top = -95.0
+offset_bottom = 295.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 0
+texture = ExtResource("tree")
+
+[node name="TreeRight" type="TextureRect" parent="Art"]
+offset_left = 322.0
+offset_right = 602.0
+offset_top = -115.0
+offset_bottom = 305.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 0
+texture = ExtResource("tree")
+flip_h = true
+
+[node name="Bushes" type="TextureRect" parent="Art"]
+offset_left = 0.0
+offset_right = 400.0
+offset_top = 0.0
+offset_bottom = 800.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 0
+texture = ExtResource("bushes")
+
+[node name="Mist" type="TextureRect" parent="Art"]
+offset_left = 0.0
+offset_right = 400.0
+offset_top = -1000.0
+offset_bottom = -200.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 0
+texture = ExtResource("mist")
+
+[node name="Panel" type="TextureRect" parent="."]
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_top = 0.72750
+anchor_bottom = 0.72750
+offset_left = -203.5
+offset_right = 203.5
+offset_top = -167.0
+offset_bottom = 167.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 0
+texture = ExtResource("panel")
+self_modulate = Color(0.94, 0.95, 0.94, 1)
+
+[node name="Plaque" type="TextureRect" parent="."]
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_top = 0.72750
+anchor_bottom = 0.72750
+offset_left = -110.5
+offset_right = 110.5
+offset_top = -152.5
+offset_bottom = -115.5
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+texture = ExtResource("plaque")
+
+[node name="Heading" type="Label" parent="."]
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_top = 0.72750
+anchor_bottom = 0.72750
+offset_left = -110.0
+offset_right = 110.0
+offset_top = -149.0
+offset_bottom = -119.0
+mouse_filter = 2
+text = "SELECT LEVEL"
+label_settings = SubResource("head")
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Continue" type="TextureButton" parent="."]
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_top = 0.47000
+anchor_bottom = 0.47000
+offset_left = -120.5
+offset_right = 120.5
+offset_top = -35.5
+offset_bottom = 35.5
+pivot_offset = Vector2(120.5, 35.5)
+texture_normal = ExtResource("continue")
+ignore_texture_size = true
+stretch_mode = 5
+
+[node name="Text" type="Label" parent="Continue"]
+offset_left = 0.0
+offset_right = 241.0
+offset_top = 5.559999999999999
+offset_bottom = 45.56
+mouse_filter = 2
+text = "CONTINUE"
+label_settings = SubResource("continue")
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Level" type="Label" parent="Continue"]
+offset_left = 0.0
+offset_right = 241.0
+offset_top = 36.989999999999995
+offset_bottom = 60.989999999999995
+mouse_filter = 2
+text = "LEVEL 1"
+label_settings = SubResource("level")
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="LeafLeft" type="TextureRect" parent="Continue"]
+offset_left = 51.5
+offset_right = 73.5
+offset_top = 41.989999999999995
+offset_bottom = 55.989999999999995
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+texture = ExtResource("leaf")
+flip_h = true
+
+[node name="LeafRight" type="TextureRect" parent="Continue"]
+offset_left = 167.5
+offset_right = 189.5
+offset_top = 41.989999999999995
+offset_bottom = 55.989999999999995
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+texture = ExtResource("leaf")
+
+[node name="Board" type="Control" parent="."]
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_top = 0.72750
+anchor_bottom = 0.72750
+offset_left = -167.0
+offset_right = 167.0
+offset_top = -116.0
+offset_bottom = 102.0
+clip_contents = true
+mouse_filter = 2
+
+[node name="Tiles" type="Control" parent="Board"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Tile1" parent="Board/Tiles" instance=ExtResource("t")]
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_top = 0.5
+anchor_bottom = 0.5
+offset_left = -155.2
+offset_right = -84.2
+offset_top = -98.5
+offset_bottom = -39.5
+
+[node name="Tile2" parent="Board/Tiles" instance=ExtResource("t")]
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_top = 0.5
+anchor_bottom = 0.5
+offset_left = -75.4
+offset_right = -4.400000000000006
+offset_top = -98.5
+offset_bottom = -39.5
+
+[node name="Tile3" parent="Board/Tiles" instance=ExtResource("t")]
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_top = 0.5
+anchor_bottom = 0.5
+offset_left = 4.399999999999977
+offset_right = 75.39999999999998
+offset_top = -98.5
+offset_bottom = -39.5
+
+[node name="Tile4" parent="Board/Tiles" instance=ExtResource("t")]
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_top = 0.5
+anchor_bottom = 0.5
+offset_left = 84.19999999999999
+offset_right = 155.2
+offset_top = -98.5
+offset_bottom = -39.5
+
+[node name="Tile5" parent="Board/Tiles" instance=ExtResource("t")]
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_top = 0.5
+anchor_bottom = 0.5
+offset_left = -155.2
+offset_right = -84.2
+offset_top = -29.700000000000045
+offset_bottom = 29.299999999999955
+
+[node name="Tile6" parent="Board/Tiles" instance=ExtResource("t")]
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_top = 0.5
+anchor_bottom = 0.5
+offset_left = -75.4
+offset_right = -4.400000000000006
+offset_top = -29.700000000000045
+offset_bottom = 29.299999999999955
+
+[node name="Tile7" parent="Board/Tiles" instance=ExtResource("t")]
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_top = 0.5
+anchor_bottom = 0.5
+offset_left = 4.399999999999977
+offset_right = 75.39999999999998
+offset_top = -29.700000000000045
+offset_bottom = 29.299999999999955
+
+[node name="Tile8" parent="Board/Tiles" instance=ExtResource("t")]
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_top = 0.5
+anchor_bottom = 0.5
+offset_left = 84.19999999999999
+offset_right = 155.2
+offset_top = -29.700000000000045
+offset_bottom = 29.299999999999955
+
+[node name="Tile9" parent="Board/Tiles" instance=ExtResource("t")]
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_top = 0.5
+anchor_bottom = 0.5
+offset_left = -155.2
+offset_right = -84.2
+offset_top = 39.10000000000002
+offset_bottom = 98.10000000000002
+
+[node name="Tile10" parent="Board/Tiles" instance=ExtResource("t")]
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_top = 0.5
+anchor_bottom = 0.5
+offset_left = -75.4
+offset_right = -4.400000000000006
+offset_top = 39.10000000000002
+offset_bottom = 98.10000000000002
+
+[node name="Tile11" parent="Board/Tiles" instance=ExtResource("t")]
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_top = 0.5
+anchor_bottom = 0.5
+offset_left = 4.399999999999977
+offset_right = 75.39999999999998
+offset_top = 39.10000000000002
+offset_bottom = 98.10000000000002
+
+[node name="Tile12" parent="Board/Tiles" instance=ExtResource("t")]
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_top = 0.5
+anchor_bottom = 0.5
+offset_left = 84.19999999999999
+offset_right = 155.2
+offset_top = 39.10000000000002
+offset_bottom = 98.10000000000002
+
+[node name="Previous" type="TextureButton" parent="."]
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_top = 0.72750
+anchor_bottom = 0.72750
+offset_left = -83.9
+offset_right = -50.900000000000006
+offset_top = 113.10000000000002
+offset_bottom = 146.10000000000002
+pivot_offset = Vector2(16.5, 16.5)
+texture_normal = ExtResource("arrow")
+ignore_texture_size = true
+stretch_mode = 5
+
+[node name="Next" type="TextureButton" parent="."]
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_top = 0.72750
+anchor_bottom = 0.72750
+offset_left = 50.89999999999998
+offset_right = 83.89999999999998
+offset_top = 113.10000000000002
+offset_bottom = 146.10000000000002
+pivot_offset = Vector2(16.5, 16.5)
+texture_normal = ExtResource("arrow")
+ignore_texture_size = true
+stretch_mode = 5
+flip_h = true
+
+[node name="Page" type="TextureRect" parent="."]
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_top = 0.72750
+anchor_bottom = 0.72750
+offset_left = -36.0
+offset_right = 36.0
+offset_top = 116.10000000000002
+offset_bottom = 143.10000000000002
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+texture = ExtResource("pill")
+
+[node name="Label" type="Label" parent="Page"]
+offset_left = 0.0
+offset_right = 72.0
+offset_top = 0.0
+offset_bottom = 27.0
+mouse_filter = 2
+text = "1 / 7"
+label_settings = SubResource("page")
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Settings" type="TextureButton" parent="."]
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -56.0
+offset_top = 10.0
+offset_right = -12.0
+offset_bottom = 54.0
+pivot_offset = Vector2(22.0, 22.0)
+texture_normal = ExtResource("gear")
+ignore_texture_size = true
+stretch_mode = 5
+
+[node name="SettingsLayer" type="Control" parent="."]
+visible = false
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Dim" type="TextureButton" parent="SettingsLayer"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Color" type="ColorRect" parent="SettingsLayer/Dim"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0, 0, 0, 0.6)
+
+[node name="Sound" type="TextureButton" parent="SettingsLayer"]
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_top = 0.50000
+anchor_bottom = 0.50000
+offset_left = -120.5
+offset_right = 120.5
+offset_top = -35.5
+offset_bottom = 35.5
+pivot_offset = Vector2(120.5, 35.5)
+texture_normal = ExtResource("continue")
+ignore_texture_size = true
+stretch_mode = 5
+
+[node name="Label" type="Label" parent="SettingsLayer/Sound"]
+offset_left = 0.0
+offset_right = 241.0
+offset_top = 0.0
+offset_bottom = 71.0
+mouse_filter = 2
+text = "SOUND ON"
+label_settings = SubResource("sound")
+horizontal_alignment = 1
+vertical_alignment = 1

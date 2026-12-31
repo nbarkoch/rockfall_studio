@@ -15,13 +15,14 @@ compatibility/default_parent_skeleton_in_mesh_instance_3d=true
 [application]
 
 config/name="RockFall"
-run/main_scene="res://scens/game.tscn"
+run/main_scene="res://scens/home/home.tscn"
 config/features=PackedStringArray("4.8", "Mobile")
 config/icon="res://icon.svg"
 
 [autoload]
 
 RoomManager="*res://scens/room_manager.gd"
+Transition="*res://scens/transition.gd"
 
 [display]
 

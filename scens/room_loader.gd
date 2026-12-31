@@ -8,8 +8,9 @@ extends Node2D
 @onready var camera = $Camera2D
 @onready var camera_offset = camera.offset
 
-# Change this in the inspector to test a specific level (its place in levels.json)
-@export var start_level = 1
+# Set this in the inspector to test a specific level (its place in levels.json).
+# 0 is the level picked on the home screen
+@export var start_level = 0
 
 const SHAKE_SIZE = 1.5
 var shake = 0.0
@@ -25,7 +26,7 @@ func _ready():
 	add_child(preload("res://scens/ui/hud.tscn").instantiate())
 	roomManager.connect("on_level_changed", on_level_changed)
 	roomManager.connect("impact", on_impact)
-	roomManager.load_level(start_level)
+	roomManager.load_level(start_level if start_level > 0 else roomManager.current_level_num)
 
 
 func on_impact(strength: float):
@@ -58,4 +59,6 @@ func _on_home_button_pressed():
 
 
 func _on_home_animation_finished(anim_name):
-	pass # Replace with function body.
+	await Transition.cover(Color(0.45, 0.78, 0.95)) # the sky the home screen starts from
+	roomManager.leave_level()
+	Transition.open("res://scens/home/home.tscn")
