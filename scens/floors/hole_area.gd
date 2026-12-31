@@ -38,8 +38,9 @@ func _physics_process(_delta):
 		return
 	var found_underground_block = false
 	
-	for body in hole_area_2d.get_overlapping_bodies():
-		if body is MovingBlock and body.collision_layer == 2:
+	# By position: Godot 4.8 areas don't notice a still stone that changed its layer
+	for body in get_tree().get_nodes_in_group(MovingBlock.GROUP):
+		if body.is_fallen() and body.position.distance_to(position) < MovingBlock.HALF_TILE_SIZE:
 			found_underground_block = true
 			if inside_hole != body:
 				inside_hole = body
