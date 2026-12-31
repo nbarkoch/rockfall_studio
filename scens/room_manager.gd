@@ -2,6 +2,7 @@ extends Node2D
 
 
 const DragIndicator = preload("res://scens/ui/drag_indicator.gd")
+const SoftShadows = preload("res://scens/effects/soft_shadows.gd")
 
 # All in screen units; the screen is 400 units wide on every device
 const SWIPE_LENGTH = 24.0
@@ -28,6 +29,7 @@ var drag_start_time = 0
 var queued_direction = Vector2.ZERO
 var queued_speed = 0.0
 var indicator = null
+var shadows = null
 
 var history = [] # the board before every step, for undo
 var undo_requested = false
@@ -36,6 +38,8 @@ var stuck = false # no swipe can move the player any more
 
 func _ready():
 	load_levles_config()
+	shadows = SoftShadows.new()
+	add_child(shadows)
 	indicator = DragIndicator.new()
 	add_child(indicator)
 
@@ -251,6 +255,8 @@ func load_level(level_num: int):
 	tilemap_instance.z_as_relative = true
 	add_child(tilemap_instance)  
 	set_tileMap((tilemap_instance))
+	move_child(shadows, -1) # drawn over the floor of the new level
+	shadows.set_map(tilemap_instance)
 	
 	var player_scene = load("res://scens/player_stuff/character.tscn")
 	var player = player_scene.instantiate()
