@@ -13,6 +13,7 @@ const HINT_MARGIN = 70.0
 @onready var demo_finger = $DemoFinger
 
 var time = 0.0
+var knows_swipe = false # the demo is only for the very first swipe
 
 func _ready():
 	roomManager.on_level_changed.connect(_on_level_changed)
@@ -22,7 +23,7 @@ func _on_level_changed(_level_num: int):
 	hint_label.text = data.get("hint", "")
 	hint_panel.visible = hint_label.text != ""
 	hint_panel.modulate.a = 0.0
-	demo_finger.start(data.get("demo", ""))
+	demo_finger.start("" if knows_swipe else data.get("demo", ""))
 	# The starting point places the statue when the level enters the tree
 	_place_hint.call_deferred()
 
@@ -41,6 +42,8 @@ func _process(delta):
 	var show_hint = not roomManager.level_finished and not moved
 	hint_panel.modulate.a = move_toward(hint_panel.modulate.a, 1.0 if show_hint else 0.0, delta * FADE_SPEED)
 	
+	if moved:
+		knows_swipe = true
 	if moved or roomManager.dragging:
 		demo_finger.stop()
 	

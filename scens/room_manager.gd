@@ -70,7 +70,7 @@ func start_drag(screen_position: Vector2):
 	update_drag(screen_position)
 
 func update_drag(screen_position: Vector2):
-	indicator.show_drag(drag_start, screen_position)
+	indicator.show()
 	_update_preview(get_swipe_direction(screen_position - drag_start))
 
 func _update_preview(direction: Vector2):

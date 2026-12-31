@@ -1,16 +1,20 @@
 extends Node2D
 
-# Shows the drag while the finger is down: a ring where it started, a dot under the
-# finger, and arrows running from the player in the direction it will slide.
+# While the finger is down: a stone arrow next to the player, pointing the way it will slide.
 
-const LIGHT = Color(1.0, 0.95, 0.82)
-const DARK = Color(0.24, 0.15, 0.07)
-const CHEVRONS = 3
-const CHEVRON_GAP = 34.0
-const FIRST_CHEVRON = 82.0
+const SoftShapes = preload("res://scens/ui/soft_shapes.gd")
 
-var origin: Vector2
-var finger: Vector2
+const ARROW_DISTANCE = 104.0 # the middle of the next cell
+const HEAD_ROOM = 28.0 # the statue is taller than its cell: the upward arrow is higher
+const NUDGE = 7.0
+const DULL_TOP = Color(0.60, 0.52, 0.45)
+const DULL_SIDE = Color(0.42, 0.34, 0.30)
+
+# The shape of the arrows carved in the floor
+var arrow = SoftShapes.rounded([
+	Vector2(35, 0), Vector2(3, -31), Vector2(-4, -24), Vector2(3, -9),
+	Vector2(-33, -8), Vector2(-33, 8), Vector2(3, 9), Vector2(-4, 24), Vector2(3, 31)], 4.0)
+
 var player_position: Vector2
 var direction = Vector2.ZERO
 var blocked = false
@@ -21,16 +25,10 @@ func _ready():
 	z_index = 100
 	hide()
 
-# origin and finger are in screen coordinates
-func show_drag(p_origin: Vector2, p_finger: Vector2):
-	var to_world = get_canvas_transform().affine_inverse()
-	origin = to_world * p_origin
-	finger = to_world * p_finger
-	show()
-
 func show_direction(p_direction: Vector2, p_player_position: Vector2, p_blocked: bool):
 	if direction != p_direction:
 		strength = 0.0
+		time = 0.0
 	direction = p_direction
 	player_position = p_player_position
 	blocked = p_blocked
@@ -38,26 +36,20 @@ func show_direction(p_direction: Vector2, p_player_position: Vector2, p_blocked:
 func _process(delta):
 	if visible:
 		time += delta
-		strength = move_toward(strength, 1.0, delta * 8.0)
+		strength = move_toward(strength, 1.0, delta * 6.0)
 		queue_redraw()
 
 func _draw():
-	draw_arc(origin, 34, 0, TAU, 40, Color(DARK, 0.35), 9, true)
-	draw_arc(origin, 34, 0, TAU, 40, Color(LIGHT, 0.6), 5, true)
-	draw_line(origin, finger, Color(LIGHT, 0.3), 7, true)
-	draw_circle(finger, 18, Color(DARK, 0.35))
-	draw_circle(finger, 14, Color(LIGHT, 0.75))
-	
 	if direction == Vector2.ZERO:
 		return
-	var side = direction.orthogonal()
-	# When the way is blocked: a single, faint, motionless arrow
-	for i in (1 if blocked else CHEVRONS):
-		var wave = 0.35 if blocked else 0.55 + 0.45 * sin(time * 9.0 - i * 1.1)
-		var center = player_position + direction * (FIRST_CHEVRON + i * CHEVRON_GAP * strength)
-		var points = PackedVector2Array([
-			center + side * 24 - direction * 14,
-			center + direction * 10,
-			center - side * 24 - direction * 14])
-		draw_polyline(points, Color(DARK, wave * strength * 0.8), 17, true)
-		draw_polyline(points, Color(LIGHT, wave * strength), 10, true)
+	var distance = ARROW_DISTANCE + (HEAD_ROOM if direction == Vector2.UP else 0.0)
+	if not blocked:
+		distance += NUDGE * sin(time * 7.0)
+	# Pops up a little too large and settles
+	var pop = lerpf(0.5, 1.0, strength) + 0.25 * sin(strength * PI)
+	var place = Transform2D(direction.angle(), Vector2.ONE * pop, 0.0, player_position + direction * distance)
+	if blocked:
+		# The way is closed: a dull, motionless stone
+		SoftShapes.draw_slab(self, arrow, place, pop, strength, DULL_TOP, DULL_SIDE)
+	else:
+		SoftShapes.draw_slab(self, arrow, place, pop, strength)
