@@ -284,6 +284,8 @@ func change_level(level_num: int):
 		if dialog_layer.leaving:
 			return # a second tap while the dialog closes must not skip a level
 		dialog_layer.exit()
+	# Out of the tree at once: stones of the old board would push the new ones off their tiles
+	remove_child(tileMap)
 	tileMap.queue_free()
 	load_level(level_num)
 	
