@@ -3,11 +3,11 @@ extends Node2D
 
 const DragIndicator = preload("res://scens/ui/drag_indicator.gd")
 const SoftShadows = preload("res://scens/effects/soft_shadows.gd")
+const FinishShow = preload("res://scens/effects/finish_show.gd")
 
 # All in screen units; the screen is 400 units wide on every device
 const SWIPE_LENGTH = 24.0
 const SPEED_PER_SWIPE_SPEED = 3.85
-const FINISH_DELAY = 0.35
 # Physics frames everything must stand still before the board counts as settled
 const STILL_FRAMES = 2
 # After an undo, the time the physics server needs to catch up with the old board
@@ -30,6 +30,7 @@ var queued_direction = Vector2.ZERO
 var queued_speed = 0.0
 var indicator = null
 var shadows = null
+var finish_show = null
 
 var history = [] # the board before every step, for undo
 var undo_requested = false
@@ -199,11 +200,10 @@ func finish_level():
 	level_finished = true
 	queued_direction = Vector2.ZERO
 	cancel_drag()
-	# Let the statue settle on the finish before the dialog covers it
-	var finished_map = tileMap
-	await get_tree().create_timer(FINISH_DELAY, false).timeout
-	if is_instance_valid(finished_map) and finished_map == tileMap:
-		show_finish_dialog()
+	finish_show = FinishShow.new()
+	add_child(finish_show)
+	finish_show.finished.connect(show_finish_dialog)
+	finish_show.start(tileMap, player, current_num_steps <= levels_data[current_level_num - 1]["minSteps"])
 
 func show_finish_dialog():
 	var min_steps = levels_data[current_level_num - 1]["minSteps"]
@@ -257,6 +257,9 @@ func load_level(level_num: int):
 	set_tileMap((tilemap_instance))
 	move_child(shadows, -1) # drawn over the floor of the new level
 	shadows.set_map(tilemap_instance)
+	if is_instance_valid(finish_show):
+		finish_show.queue_free()
+	finish_show = null
 	
 	var player_scene = load("res://scens/player_stuff/character.tscn")
 	var player = player_scene.instantiate()
