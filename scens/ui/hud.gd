@@ -29,6 +29,10 @@ func _on_level_changed(_level_num: int):
 
 # Away from the statue, so the text never covers it.
 func _place_hint():
+	# A label that was never laid out has no width, so it wraps every word to its
+	# own line and the panel comes out huge. Give it its real width first.
+	var margins = hint_panel.get_theme_stylebox("panel").get_minimum_size().x
+	hint_label.size.x = hint_panel.custom_minimum_size.x - margins
 	hint_panel.reset_size()
 	var screen = get_viewport().get_visible_rect().size
 	var statue_y = (roomManager.player.get_global_transform_with_canvas().origin).y
